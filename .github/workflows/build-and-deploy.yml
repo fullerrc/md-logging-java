@@ -33,4 +33,3 @@ jobs:
     uses: fullerrc/shared-workflows/.github/workflows/tag-commit.yml@master
     with:
       next-version: ${{ needs.compute-next-version.outputs.next_version }}
-
