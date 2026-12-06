@@ -1,0 +1,35 @@
+name: Build and deploy
+on:
+  pull_request:
+    branches: [master]
+    types: [opened, synchronize, reopened]
+  push:
+    branches: [master]
+    paths-ignore:
+      - '.github/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+jobs:
+  compute-next-version:
+    uses: fullerrc/shared-workflows/.github/workflows/compute-next-version.yml@master
+  build-and-push-artifact:
+    name: Build and push artifact
+    needs:
+      - compute-next-version
+    uses: fullerrc/shared-workflows/.github/workflows/maven-build-and-deploy.yml@master
+    with:
+      next-version: ${{ needs.compute-next-version.outputs.next_version }}
+    secrets:
+      REPO_REF: ${{ github.ref == 'refs/heads/master' && secrets.RELEASE_SERVER || secrets.SNAPSHOT_SERVER }}
+      REPO_USER: ${{ secrets.REPO_USER }}
+      REPO_PASS: ${{ secrets.REPO_PASS }}
+
+
+  tag:
+    if: ${{ github.ref == 'refs/heads/master' }}
+    needs: [compute-next-version, build-and-push-artifact]
+    uses: fullerrc/shared-workflows/.github/workflows/tag-commit.yml@master
+    with:
+      next-version: ${{ needs.compute-next-version.outputs.next_version }}
